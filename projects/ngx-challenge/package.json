@@ -1,0 +1,26 @@
+{
+  "name": "@bisual/ngx-challenge",
+  "version": "1.0.0",
+  "description": "Step-up challenge (password or email code) for Angular 22: HTTP 428 interceptor, token store and Material dialog",
+  "keywords": [
+    "angular",
+    "challenge",
+    "step-up",
+    "security",
+    "interceptor"
+  ],
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
+  "peerDependencies": {
+    "@angular/cdk": "^22.0.0",
+    "@angular/common": "^22.0.0",
+    "@angular/core": "^22.0.0",
+    "@angular/material": "^22.0.0",
+    "rxjs": "^7.8.0"
+  },
+  "dependencies": {
+    "tslib": "^2.8.1"
+  },
+  "sideEffects": false
+}

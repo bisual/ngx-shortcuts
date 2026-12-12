@@ -13,6 +13,9 @@
     "paths": {
       "ngx-index-template": [
         "./dist/ngx-index-template"
+      ],
+      "@bisual/ngx-challenge": [
+        "./dist/ngx-challenge"
       ]
     },
     "importHelpers": true,

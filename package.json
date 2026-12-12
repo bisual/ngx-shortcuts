@@ -9,7 +9,9 @@
     "ng": "ng",
     "build": "ng build ngx-index-template",
     "watch": "ng build ngx-index-template --watch --configuration development",
-    "test": "ng test ngx-index-template --no-watch"
+    "test": "ng test ngx-index-template --no-watch",
+    "build:challenge": "ng build ngx-challenge",
+    "test:challenge": "ng test ngx-challenge --no-watch"
   },
   "dependencies": {
     "@angular/common": "^22.0.8",
@@ -21,9 +23,11 @@
   },
   "devDependencies": {
     "@angular/build": "^22.0.7",
+    "@angular/cdk": "~22.1.6",
     "@angular/cli": "^22.0.7",
     "@angular/compiler": "^22.0.8",
     "@angular/compiler-cli": "^22.0.8",
+    "@angular/material": "~22.1.6",
     "@angular/platform-browser": "^22.0.8",
     "@vitest/coverage-v8": "^4.1.10",
     "jsdom": "^29.1.1",

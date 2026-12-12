@@ -31,6 +31,35 @@
           }
         }
       }
+    },
+    "ngx-challenge": {
+      "projectType": "library",
+      "root": "projects/ngx-challenge",
+      "sourceRoot": "projects/ngx-challenge/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "options": {
+            "project": "projects/ngx-challenge/ng-package.json"
+          },
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/ngx-challenge/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/ngx-challenge/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/ngx-challenge/tsconfig.spec.json"
+          }
+        }
+      }
     }
   },
   "cli": {
