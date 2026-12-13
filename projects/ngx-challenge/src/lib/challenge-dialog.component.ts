@@ -168,7 +168,7 @@ const CODE_PATTERN = /^\d{6}$/;
             }
           </button>
         } @else if (step() !== 'captcha') {
-          <button mat-flat-button type="button" [disabled]="!canContinue() || loading()" (click)="next()">
+          <button mat-stroked-button color="accent" type="button" [disabled]="!canContinue() || loading()" (click)="next()">
             @if (loading()) {
               <mat-spinner diameter="18" />
             } @else {
