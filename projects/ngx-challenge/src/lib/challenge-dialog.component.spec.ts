@@ -1,4 +1,3 @@
-import { Component, output } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { of } from 'rxjs';
@@ -7,11 +6,6 @@ import { ChallengeApiService } from './challenge-api.service';
 import { ChallengeDialogComponent } from './challenge-dialog.component';
 import { NgxChallengeConfig, provideNgxChallenge } from './challenge.config';
 import { ChallengeRequiredPayload } from './challenge.models';
-
-@Component({ selector: 'test-captcha', template: 'captcha' })
-class FakeCaptchaComponent {
-  readonly resolved = output<string>();
-}
 
 function setup(data: ChallengeRequiredPayload, config: Partial<NgxChallengeConfig> = {}) {
   const api = {
@@ -61,34 +55,13 @@ describe('ChallengeDialogComponent', () => {
     expect(close).toHaveBeenCalledWith({ token: 'tok', token_expires_at: '2099-01-01T00:00:00Z', uses_left: null });
   });
 
-  it('shows the captcha step on the web and creates the challenge with its token', () => {
-    const { el, api, click, fixture } = setup(
-      { error_code: 'challenge_required', available_types: ['email'] },
-      { captcha: FakeCaptchaComponent },
-    );
-
-    click('Continuar');
-    expect(el.textContent).toContain('captcha');
-    expect(api.create).not.toHaveBeenCalled();
-
-    const captcha = fixture.debugElement.query((d) => d.componentInstance instanceof FakeCaptchaComponent);
-    (captcha.componentInstance as FakeCaptchaComponent).resolved.emit('cf-token');
-    fixture.detectChanges();
-
-    expect(api.create).toHaveBeenCalledWith({ type: 'email', duration_option: 'once_2m', cf_turnstile_response: 'cf-token' });
-    expect(el.textContent).toContain('Te hemos enviado un código por email.');
-  });
-
-  it('skips the captcha in Electron', () => {
-    const { el, api, click } = setup(
-      { error_code: 'challenge_required', available_types: ['email'] },
-      { captcha: FakeCaptchaComponent, isElectron: true },
-    );
+  it('creates the email challenge straight after the duration step', () => {
+    const { el, api, click } = setup({ error_code: 'challenge_required', available_types: ['email'] });
 
     click('Continuar');
 
-    expect(el.textContent).not.toContain('captcha');
     expect(api.create).toHaveBeenCalledWith({ type: 'email', duration_option: 'once_2m' });
+    expect(el.textContent).toContain('Te hemos enviado un código por email.');
   });
 
   it('closes with undefined on cancel', () => {

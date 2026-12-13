@@ -1,22 +1,6 @@
-import {
-  EnvironmentProviders,
-  InjectionToken,
-  makeEnvironmentProviders,
-  OutputRef,
-  Type,
-} from '@angular/core';
+import { EnvironmentProviders, InjectionToken, makeEnvironmentProviders } from '@angular/core';
 
 import { ChallengeDurationOption, ChallengeType } from './challenge.models';
-
-/**
- * Contract for the captcha component the app plugs into the dialog (e.g. Cloudflare Turnstile).
- * It must expose an output `resolved` that emits the captcha token, and may expose `expired`
- * (emitted when the token is no longer valid).
- */
-export interface ChallengeCaptchaComponent {
-  resolved: OutputRef<string> | { subscribe(next: (token: string) => void): unknown };
-  expired?: OutputRef<void> | { subscribe(next: () => void): unknown };
-}
 
 export interface NgxChallengeConfig {
   /** Base URL of the API, e.g. `https://api.example.com/api/v1`. Challenge endpoints live under it. */
@@ -26,13 +10,6 @@ export interface NgxChallengeConfig {
    * watched for 428. Defaults to `[apiUrl]`.
    */
   protectedUrlPrefixes?: string[];
-  /** Captcha component shown before creating a challenge. Omit to skip the captcha step. */
-  captcha?: Type<ChallengeCaptchaComponent>;
-  /**
-   * Whether the app runs inside Electron. When true the captcha step is skipped and the challenge
-   * endpoints are called with the `X-Client: electron` header.
-   */
-  isElectron?: boolean | (() => boolean);
   /** Header used to send the token. Defaults to `X-Challenge-Token`. */
   tokenHeader?: string;
   /** Seconds before a new email code can be requested. Defaults to 60 (backend rate limit 1/min). */
@@ -41,9 +18,7 @@ export interface NgxChallengeConfig {
   dialogWidth?: string;
 }
 
-export interface ResolvedNgxChallengeConfig extends Required<Omit<NgxChallengeConfig, 'captcha'>> {
-  captcha: Type<ChallengeCaptchaComponent> | null;
-}
+export type ResolvedNgxChallengeConfig = Required<NgxChallengeConfig>;
 
 export const NGX_CHALLENGE_CONFIG = new InjectionToken<ResolvedNgxChallengeConfig>('NGX_CHALLENGE_CONFIG');
 
@@ -55,7 +30,6 @@ export interface NgxChallengeI18n {
   types: Record<ChallengeType, string>;
   durationStep: string;
   durations: Record<ChallengeDurationOption, string>;
-  captchaStep: string;
   passwordLabel: string;
   codeLabel: string;
   codeSentTo: string;
@@ -84,7 +58,6 @@ export const NGX_CHALLENGE_DEFAULT_I18N: NgxChallengeI18n = {
     '5m': 'No volver a pedir en 5 min',
     '10m': 'No volver a pedir en 10 min',
   },
-  captchaStep: 'Comprueba que no eres un robot',
   passwordLabel: 'Contraseña',
   codeLabel: 'Código de 6 dígitos',
   codeSentTo: 'Te hemos enviado un código por email.',
@@ -109,16 +82,10 @@ export function resolveNgxChallengeConfig(config: NgxChallengeConfig): ResolvedN
   return {
     apiUrl,
     protectedUrlPrefixes: config.protectedUrlPrefixes ?? [apiUrl],
-    captcha: config.captcha ?? null,
-    isElectron: config.isElectron ?? false,
     tokenHeader: config.tokenHeader ?? 'X-Challenge-Token',
     resendCooldownSeconds: config.resendCooldownSeconds ?? 60,
     dialogWidth: config.dialogWidth ?? '440px',
   };
-}
-
-export function isElectronClient(config: ResolvedNgxChallengeConfig): boolean {
-  return typeof config.isElectron === 'function' ? config.isElectron() : config.isElectron;
 }
 
 /**

@@ -8,10 +8,10 @@ A protected endpoint answers **HTTP 428** with `{ error_code: 'challenge_require
 
 | Call | Body | Response |
 |---|---|---|
-| `POST {apiUrl}/user-challenges` | `{ type: 'password' \| 'email', duration_option: 'once_2m' \| '5m' \| '10m', cf_turnstile_response? }` | `{ id, type, otp_expires_at }` |
+| `POST {apiUrl}/user-challenges` | `{ type: 'password' \| 'email', duration_option: 'once_2m' \| '5m' \| '10m' }` | `{ id, type, otp_expires_at }` |
 | `POST {apiUrl}/user-challenges/{id}/verify` | `{ password }` or `{ code }` | `{ token, token_expires_at, uses_left }` |
 
-In Electron (`isElectron`) the captcha step is skipped and both calls send `X-Client: electron`.
+There is no captcha step: only password or email code.
 
 ## Setup
 
@@ -24,8 +24,6 @@ bootstrapApplication(AppComponent, {
     provideNgxChallenge(
       {
         apiUrl: environment.api_url,          // e.g. https://api.example.com/api/v1
-        captcha: TurnstileComponent,           // optional; must expose `resolved = output<string>()`
-        isElectron: () => platform.isElectronApp(),
       },
       { title: 'Confirm it is you' },          // optional i18n overrides (Spanish by default)
     ),
@@ -43,18 +41,12 @@ Skip error toasts for challenge errors (including the user cancelling the dialog
 if (isChallengeError(error)) { return throwError(() => error); }
 ```
 
-### Captcha slot
-
-`captcha` is any standalone component with an output `resolved` that emits the captcha token (and optionally `expired`). The dialog creates it with `ViewContainerRef.createComponent` and sends the token as `cf_turnstile_response`. Without `captcha` (or in Electron) the step is skipped.
-
 ## Config
 
 | Field | Default | |
 |---|---|---|
 | `apiUrl` | — | Base URL; challenge endpoints live under it |
 | `protectedUrlPrefixes` | `[apiUrl]` | Requests that get the token and are watched for 428 |
-| `captcha` | `null` | Captcha component |
-| `isElectron` | `false` | Boolean or function |
 | `tokenHeader` | `X-Challenge-Token` | |
 | `resendCooldownSeconds` | `60` | Email code resend countdown |
 | `dialogWidth` | `440px` | |

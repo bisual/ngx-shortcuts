@@ -23,7 +23,6 @@ export interface ChallengeRequiredPayload {
 export interface CreateChallengeRequest {
   type: ChallengeType;
   duration_option: ChallengeDurationOption;
-  cf_turnstile_response?: string;
 }
 
 /** Response of `POST {apiUrl}/user-challenges`. */

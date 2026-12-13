@@ -34,13 +34,13 @@ describe('challengeInterceptor', () => {
   let afterClosed: Subject<ChallengeTokenResponse | undefined>;
   let open: ReturnType<typeof vi.fn>;
 
-  function setup(isElectron = false): void {
+  function setup(): void {
     afterClosed = new Subject<ChallengeTokenResponse | undefined>();
     open = vi.fn(() => ({ afterClosed: () => afterClosed.asObservable() }));
 
     TestBed.configureTestingModule({
       providers: [
-        provideNgxChallenge({ apiUrl: `${API}/`, isElectron }),
+        provideNgxChallenge({ apiUrl: `${API}/` }),
         provideHttpClient(withInterceptors([challengeInterceptor])),
         provideHttpClientTesting(),
         { provide: MatDialog, useValue: { open } },

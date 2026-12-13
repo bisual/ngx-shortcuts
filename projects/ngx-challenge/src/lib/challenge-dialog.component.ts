@@ -9,7 +9,6 @@ import {
   inject,
   signal,
   viewChild,
-  ViewContainerRef,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -20,7 +19,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { finalize } from 'rxjs';
 
 import { ChallengeApiService } from './challenge-api.service';
-import { isElectronClient, NGX_CHALLENGE_CONFIG, NGX_CHALLENGE_I18N } from './challenge.config';
+import { NGX_CHALLENGE_CONFIG, NGX_CHALLENGE_I18N } from './challenge.config';
 import {
   ALL_CHALLENGE_DURATION_OPTIONS,
   ALL_CHALLENGE_TYPES,
@@ -31,12 +30,12 @@ import {
   CreateChallengeResponse,
 } from './challenge.models';
 
-type ChallengeStep = 'method' | 'duration' | 'captcha' | 'secret';
+type ChallengeStep = 'method' | 'duration' | 'secret';
 
 const CODE_PATTERN = /^\d{6}$/;
 
 /**
- * Dialog that walks the user through method → duration → captcha → password/code.
+ * Dialog that walks the user through method → duration → password/code.
  * Closes with the `ChallengeTokenResponse` on success and with `undefined` on cancel.
  */
 @Component({
@@ -59,7 +58,6 @@ const CODE_PATTERN = /^\d{6}$/;
     .ngx-challenge-field { width: 100%; }
     .ngx-challenge-error { color: var(--mat-sys-error, #b3261e); margin: 4px 0 0; }
     .ngx-challenge-hint { margin: 0 0 12px; }
-    .ngx-challenge-captcha { display: flex; justify-content: center; min-height: 65px; }
     .ngx-challenge-resend { margin-top: 4px; }
   `,
   template: `
@@ -95,12 +93,6 @@ const CODE_PATTERN = /^\d{6}$/;
               <mat-button-toggle [value]="option">{{ i18n.durations[option] }}</mat-button-toggle>
             }
           </mat-button-toggle-group>
-        }
-        @case ('captcha') {
-          <p class="ngx-challenge-step-title">{{ i18n.captchaStep }}</p>
-          <div class="ngx-challenge-captcha">
-            <ng-container #captchaHost />
-          </div>
         }
         @case ('secret') {
           @if (type() === 'password') {
@@ -167,7 +159,7 @@ const CODE_PATTERN = /^\d{6}$/;
               {{ i18n.verify }}
             }
           </button>
-        } @else if (step() !== 'captcha') {
+        } @else {
           <button mat-stroked-button color="accent" type="button" [disabled]="!canContinue() || loading()" (click)="next()">
             @if (loading()) {
               <mat-spinner diameter="18" />
@@ -188,7 +180,6 @@ export class ChallengeDialogComponent {
   private readonly dialogRef = inject<MatDialogRef<ChallengeDialogComponent, ChallengeTokenResponse | undefined>>(MatDialogRef);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly captchaHost = viewChild('captchaHost', { read: ViewContainerRef });
   private readonly secretInput = viewChild<ElementRef<HTMLInputElement>>('secretInput');
 
   protected readonly availableTypes = computed<ChallengeType[]>(() => {
@@ -203,8 +194,6 @@ export class ChallengeDialogComponent {
     return options.length > 0 ? options : [...ALL_CHALLENGE_DURATION_OPTIONS];
   });
 
-  private readonly useCaptcha = this.config.captcha !== null && !isElectronClient(this.config);
-
   protected readonly step = signal<ChallengeStep>(this.availableTypes().length > 1 ? 'method' : 'duration');
   protected readonly type = signal<ChallengeType>(this.availableTypes()[0]);
   protected readonly duration = signal<ChallengeDurationOption>(this.durationOptions()[0]);
@@ -216,7 +205,6 @@ export class ChallengeDialogComponent {
   protected readonly resendIn = signal(0);
 
   private readonly challenge = signal<CreateChallengeResponse | null>(null);
-  private readonly captchaToken = signal<string | null>(null);
   private resendTimer: ReturnType<typeof setInterval> | null = null;
 
   protected readonly canContinue = computed(() => {
@@ -246,20 +234,6 @@ export class ChallengeDialogComponent {
   });
 
   constructor() {
-    effect(() => {
-      const host = this.captchaHost();
-      if (host === undefined || this.step() !== 'captcha' || this.config.captcha === null) {
-        return;
-      }
-      host.clear();
-      const ref = host.createComponent(this.config.captcha);
-      ref.instance.resolved.subscribe((token: string) => {
-        this.captchaToken.set(token);
-        this.createChallenge();
-      });
-      ref.instance.expired?.subscribe(() => this.captchaToken.set(null));
-    });
-
     // cdkFocusInitial only applies when the dialog opens; later steps focus the input explicitly.
     effect(() => {
       this.secretInput()?.nativeElement.focus();
@@ -275,7 +249,7 @@ export class ChallengeDialogComponent {
       return;
     }
     if (this.step() === 'duration') {
-      this.startCreation();
+      this.createChallenge();
     }
   }
 
@@ -284,9 +258,6 @@ export class ChallengeDialogComponent {
     switch (this.step()) {
       case 'duration':
         this.step.set('method');
-        break;
-      case 'captcha':
-        this.step.set('duration');
         break;
       case 'secret':
         this.secret.set('');
@@ -329,7 +300,7 @@ export class ChallengeDialogComponent {
       return;
     }
     this.secret.set('');
-    this.startCreation();
+    this.createChallenge();
   }
 
   protected restart(): void {
@@ -337,7 +308,6 @@ export class ChallengeDialogComponent {
     this.error.set(null);
     this.secret.set('');
     this.challenge.set(null);
-    this.captchaToken.set(null);
     this.step.set(this.availableTypes().length > 1 ? 'method' : 'duration');
   }
 
@@ -345,27 +315,16 @@ export class ChallengeDialogComponent {
     this.dialogRef.close(undefined);
   }
 
-  private startCreation(): void {
-    if (this.useCaptcha) {
-      this.captchaToken.set(null);
-      this.step.set('captcha');
-      return;
-    }
-    this.createChallenge();
-  }
-
   private createChallenge(): void {
     if (this.loading()) {
       return;
     }
-    const captcha = this.captchaToken();
     this.loading.set(true);
     this.error.set(null);
     this.api
       .create({
         type: this.type(),
         duration_option: this.duration(),
-        ...(captcha !== null ? { cf_turnstile_response: captcha } : {}),
       })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -379,11 +338,6 @@ export class ChallengeDialogComponent {
         },
         error: (err: unknown) => {
           this.error.set(this.messageOf(err));
-          this.captchaToken.set(null);
-          if (this.step() === 'captcha') {
-            // Captcha tokens are single use: render a fresh widget.
-            this.step.set('duration');
-          }
         },
       });
   }
