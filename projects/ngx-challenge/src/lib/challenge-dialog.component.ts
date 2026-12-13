@@ -16,6 +16,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
 import { finalize } from 'rxjs';
 
 import { ChallengeApiService } from './challenge-api.service';
@@ -48,13 +49,13 @@ const CODE_PATTERN = /^\d{6}$/;
     MatFormFieldModule,
     MatInputModule,
     MatProgressSpinnerModule,
+    MatSelectModule,
   ],
   styles: `
     .ngx-challenge-intro { margin: 0 0 16px; }
     .ngx-challenge-step-title { margin: 0 0 12px; font-weight: 500; }
     .ngx-challenge-toggle { display: flex; flex-wrap: wrap; }
     .ngx-challenge-toggle mat-button-toggle { flex: 1 1 auto; }
-    .ngx-challenge-duration { flex-direction: column; width: 100%; }
     .ngx-challenge-field { width: 100%; }
     .ngx-challenge-error { color: var(--mat-sys-error, #b3261e); margin: 4px 0 0; }
     .ngx-challenge-hint { margin: 0 0 12px; }
@@ -82,17 +83,13 @@ const CODE_PATTERN = /^\d{6}$/;
         }
         @case ('duration') {
           <p class="ngx-challenge-step-title">{{ i18n.durationStep }}</p>
-          <mat-button-toggle-group
-            class="ngx-challenge-toggle ngx-challenge-duration"
-            vertical
-            [value]="duration()"
-            (change)="duration.set($event.value)"
-            [attr.aria-label]="i18n.durationStep"
-          >
-            @for (option of durationOptions(); track option) {
-              <mat-button-toggle [value]="option">{{ i18n.durations[option] }}</mat-button-toggle>
-            }
-          </mat-button-toggle-group>
+          <mat-form-field class="ngx-challenge-field" appearance="outline">
+            <mat-select [value]="duration()" (selectionChange)="duration.set($event.value)" [attr.aria-label]="i18n.durationStep">
+              @for (option of durationOptions(); track option) {
+                <mat-option [value]="option">{{ i18n.durations[option] }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
         }
         @case ('secret') {
           @if (type() === 'password') {

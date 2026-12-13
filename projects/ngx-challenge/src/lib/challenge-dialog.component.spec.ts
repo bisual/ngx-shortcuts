@@ -64,6 +64,20 @@ describe('ChallengeDialogComponent', () => {
     expect(el.textContent).toContain('Te hemos enviado un código por email.');
   });
 
+  it('lets the user pick the duration from a dropdown', () => {
+    const { el, api, click, fixture } = setup({ error_code: 'challenge_required', available_types: ['password'] });
+
+    expect(el.querySelector('mat-select')).not.toBeNull();
+    expect(el.querySelector('mat-button-toggle')).toBeNull();
+
+    const select = fixture.debugElement.query((d) => d.name === 'mat-select');
+    select.triggerEventHandler('selectionChange', { value: '10m' });
+    fixture.detectChanges();
+    click('Continuar');
+
+    expect(api.create).toHaveBeenCalledWith({ type: 'password', duration_option: '10m' });
+  });
+
   it('closes with undefined on cancel', () => {
     const { close, click } = setup({ error_code: 'challenge_required' });
 
