@@ -149,7 +149,7 @@ const CODE_PATTERN = /^\d{6}$/;
           <button mat-button type="button" [disabled]="loading()" (click)="back()">{{ i18n.back }}</button>
         }
         @if (step() === 'secret') {
-          <button mat-flat-button type="button" [disabled]="!canVerify() || loading()" (click)="verify()">
+          <button mat-flat-button color="accent" type="button" [disabled]="!canVerify() || loading()" (click)="verify()">
             @if (loading()) {
               <mat-spinner diameter="18" />
             } @else {
